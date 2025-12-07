@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 )
 
 var filename string = "message.txt"
@@ -15,6 +16,8 @@ func main() {
 	}
 
 	buf := make([]byte, 8)
+	var sb strings.Builder
+
 	for {
 		n, err := file.Read(buf)
 		if err == io.EOF {
@@ -23,6 +26,15 @@ func main() {
 		if err != nil {
 			panic(err)
 		}
-		fmt.Printf("read: %s\n", string(buf[:n]))
+
+		for i := range n {
+			b := buf[i]
+			sb.WriteByte(b)
+			if b == '\n' {
+				fmt.Printf("read: %s", sb.String())
+				sb.Reset()
+				continue
+			}
+		}
 	}
 }

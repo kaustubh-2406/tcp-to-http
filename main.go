@@ -17,7 +17,7 @@ func main() {
 
 	ch := getLinesChannel(file)
 	for s := range ch {
-		fmt.Printf("read: %s", s)
+		fmt.Printf("read: %s\n", s)
 	}
 }
 
@@ -25,14 +25,18 @@ func getLinesChannel(file io.ReadCloser) <-chan string {
 	ch := make(chan string)
 
 	go (func() {
+		defer file.Close()
+		defer close(ch)
+
 		buf := make([]byte, 8)
 		var sb strings.Builder
 
 		for {
 			n, err := file.Read(buf)
 			if err == io.EOF {
-				file.Close()
-				close(ch)
+				if sb.Len() > 0 {
+					ch <- sb.String()
+				}
 				return
 			}
 			if err != nil {
@@ -42,12 +46,12 @@ func getLinesChannel(file io.ReadCloser) <-chan string {
 			// Nice trick
 			buf = buf[:n]
 			for _, b := range buf {
-				sb.WriteByte(b)
 				if b == '\n' {
 					ch <- sb.String()
 					sb.Reset()
 					continue
 				}
+				sb.WriteByte(b)
 			}
 		}
 	})()

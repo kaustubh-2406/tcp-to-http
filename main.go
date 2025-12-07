@@ -3,21 +3,31 @@ package main
 import (
 	"fmt"
 	"io"
-	"os"
+	"net"
 	"strings"
 )
 
-var filename string = "message.txt"
-
 func main() {
-	file, err := os.Open(filename)
+	listener, err := net.Listen("tcp", ":42069")
 	if err != nil {
-		panic(fmt.Sprintf("File %s not found", filename))
+		fmt.Println("cannot listen on port", err)
+		return
 	}
 
-	ch := getLinesChannel(file)
-	for s := range ch {
-		fmt.Printf("read: %s\n", s)
+	defer listener.Close()
+
+	for {
+		conn, err := listener.Accept()
+		if err != nil {
+			fmt.Println("cannot accept the connection", err)
+		}
+
+		fmt.Println("Accepted a connection")
+		for line := range getLinesChannel(conn) {
+			fmt.Println(line)
+		}
+		fmt.Println("Closing connection")
+		conn.Close()
 	}
 }
 

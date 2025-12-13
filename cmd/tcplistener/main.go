@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net"
 
-	request "tcptohttp/internal/request"
+	"github.com/bootdotdev/learn-http-protocol/internal/request"
 )
 
 func main() {

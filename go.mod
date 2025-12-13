@@ -1,4 +1,4 @@
-module tcptohttp
+module github.com/bootdotdev/learn-http-protocol
 
 go 1.25.4
 

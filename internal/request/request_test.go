@@ -32,53 +32,6 @@ func (cr *chunkReader) Read(p []byte) (n int, err error) {
 
 func TestRequest(t *testing.T) {
 	// Test: Good GET Request line
-	// r, err := request.RequestFromReader(strings.NewReader("GET / HTTP/1.1\r\nHost: localhost:42069\r\nUser-Agent: curl/7.81.0\r\nAccept: */*\r\n\r\n"))
-	// require.NoError(t, err)
-	// require.NotNil(t, r)
-	// assert.Equal(t, "GET", r.RequestLine.Method)
-	// assert.Equal(t, "/", r.RequestLine.RequestTarget)
-	// assert.Equal(t, "1.1", r.RequestLine.HttpVersion)
-	//
-	// // Test: Good GET Request line with path
-	// r, err = request.RequestFromReader(strings.NewReader("GET /coffee HTTP/1.1\r\nHost: localhost:42069\r\nUser-Agent: curl/7.81.0\r\nAccept: */*\r\n\r\n"))
-	// require.NoError(t, err)
-	// require.NotNil(t, r)
-	// assert.Equal(t, "GET", r.RequestLine.Method)
-	// assert.Equal(t, "/coffee", r.RequestLine.RequestTarget)
-	// assert.Equal(t, "1.1", r.RequestLine.HttpVersion)
-	//
-	// // Test: Invalid number of parts in request line
-	// _, err = request.RequestFromReader(strings.NewReader("/coffee HTTP/1.1\r\nHost: localhost:42069\r\nUser-Agent: curl/7.81.0\r\nAccept: */*\r\n\r\n"))
-	// require.Error(t, err)
-	//
-	// // Test: Good POST request line
-	// r, err = request.RequestFromReader(strings.NewReader("POST /coffee HTTP/1.1\r\n..."))
-	// require.NoError(t, err)
-	// require.NotNil(t, r)
-	// assert.Equal(t, "POST", r.RequestLine.Method)
-	// assert.Equal(t, "/coffee", r.RequestLine.RequestTarget)
-	// assert.Equal(t, "1.1", r.RequestLine.HttpVersion)
-	//
-	// // Test: invalid number of parts in request line
-	// //.missing path
-	// r, err = request.RequestFromReader(strings.NewReader("POST HTTP/1.1\r\n..."))
-	// require.Error(t, err)
-	//
-	// // Test: Method should be captialized
-	// r, err = request.RequestFromReader(strings.NewReader("Post /content HTTP/1.1\r\n..."))
-	// require.Error(t, err)
-	//
-	// // Test: invalid request method
-	// r, err = request.RequestFromReader(strings.NewReader("TEST /content HTTP/1.1\r\n..."))
-	// require.Error(t, err)
-	//
-	// // Test: invalid http method
-	// r, err = request.RequestFromReader(strings.NewReader("GET /content HTTP/1.2\r\n..."))
-	// require.Error(t, err)
-
-	// =================
-	// Test:
-	// Test: Good GET Request line
 	reader := &chunkReader{
 		data:            "GET / HTTP/1.1\r\nHost: localhost:42069\r\nUser-Agent: curl/7.81.0\r\nAccept: */*\r\n\r\n",
 		numBytesPerRead: 3,

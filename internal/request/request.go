@@ -2,17 +2,19 @@ package request
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
-	"strings"
+	"slices"
 )
 
 // ============================
-type ParserState int
+type ParserState string
 
 const (
-	INITIALIZED ParserState = iota
-	DONE
+	INITIALIZED ParserState = "init"
+	DONE        ParserState = "done"
+	ERROR       ParserState = "error"
 )
 
 type Request struct {
@@ -21,7 +23,36 @@ type Request struct {
 }
 
 func (r *Request) done() bool {
-	return r.state == DONE
+	return r.state == DONE || r.state == ERROR
+}
+
+func (r *Request) parse(data []byte) (int, error) {
+	consumed := 0
+
+outer:
+	for {
+		switch r.state {
+		case INITIALIZED:
+			requestLine, n, err := parseRequestLine(data)
+			if err != nil {
+				r.state = ERROR
+				break outer
+			}
+
+			if n == 0 {
+				break outer
+			}
+
+			r.RequestLine = *requestLine
+			r.state = DONE
+			break outer
+		case DONE:
+			break outer
+		case ERROR:
+			return 0, errors.New("something went wrong")
+		}
+	}
+	return consumed, nil
 }
 
 type RequestLine struct {
@@ -41,7 +72,7 @@ func RequestFromReader(reader io.Reader) (*Request, error) {
 
 	for !r.done() {
 		// Grow buffer if full
-		if readToIndex == len(buf) {
+		if readToIndex >= len(buf) { // doesnt this need to be greater or equal?
 			newBuf := make([]byte, len(buf)*2)
 			copy(newBuf, buf)
 			buf = newBuf
@@ -81,68 +112,45 @@ func parseRequestLine(data []byte) (*RequestLine, int, error) {
 		return nil, 0, nil
 	}
 
-	requestLineText := string(data[:idx])
+	requestLineText := data[:idx]
 	requestLine, err := requestLineFromString(requestLineText)
 	if err != nil {
 		return nil, 0, err
 	}
-	return requestLine, idx + 2, nil
+	return requestLine, idx + len([]byte(crlf)), nil
 }
 
-func requestLineFromString(str string) (*RequestLine, error) {
-	parts := strings.Split(str, " ")
+func requestLineFromString(b []byte) (*RequestLine, error) {
+	parts := bytes.Split(b, []byte(" "))
 	if len(parts) != 3 {
-		return nil, fmt.Errorf("poorly formatted request-line: %s", str)
+		return nil, fmt.Errorf("poorly formatted request-line: %s", b)
 	}
 
-	method := parts[0]
-	for _, c := range method {
-		if c < 'A' || c > 'Z' {
-			return nil, fmt.Errorf("invalid method: %s", method)
-		}
+	method := string(parts[0])
+	supportedMethods := []string{"GET", "PUT", "POST", "PATCH", "DELETE", "OPTIONS"}
+	if found := slices.Contains(supportedMethods, method); !found {
+		return nil, fmt.Errorf("Unsupported method found")
 	}
 
 	requestTarget := parts[1]
 
-	versionParts := strings.Split(parts[2], "/")
+	versionParts := bytes.Split(parts[2], []byte("/"))
 	if len(versionParts) != 2 {
-		return nil, fmt.Errorf("malformed start-line: %s", str)
+		return nil, fmt.Errorf("malformed start-line: %s", b)
 	}
 
 	httpPart := versionParts[0]
-	if httpPart != "HTTP" {
+	if string(httpPart) != "HTTP" {
 		return nil, fmt.Errorf("unrecognized HTTP-version: %s", httpPart)
 	}
 	version := versionParts[1]
-	if version != "1.1" {
+	if string(version) != "1.1" {
 		return nil, fmt.Errorf("unrecognized HTTP-version: %s", version)
 	}
 
 	return &RequestLine{
-		Method:        method,
-		RequestTarget: requestTarget,
-		HttpVersion:   versionParts[1],
+		Method:        string(method),
+		RequestTarget: string(requestTarget),
+		HttpVersion:   string(version),
 	}, nil
-}
-
-func (r *Request) parse(data []byte) (int, error) {
-	switch r.state {
-	case INITIALIZED:
-		requestLine, n, err := parseRequestLine(data)
-		if err != nil {
-			// something actually went wrong
-			return 0, err
-		}
-		if n == 0 {
-			// just need more data
-			return 0, nil
-		}
-		r.RequestLine = *requestLine
-		r.state = DONE
-		return n, nil
-	case DONE:
-		return 0, fmt.Errorf("error: trying to read data in a done state")
-	default:
-		return 0, fmt.Errorf("unknown state")
-	}
 }

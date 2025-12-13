@@ -2,9 +2,9 @@ package main
 
 import (
 	"fmt"
-	"io"
 	"net"
-	"strings"
+
+	request "tcptohttp/internal/request"
 )
 
 func main() {
@@ -23,48 +23,18 @@ func main() {
 		}
 
 		fmt.Println("Accepted a connection")
-		for line := range getLinesChannel(conn) {
-			fmt.Println(line)
+
+		r, err := request.RequestFromReader(conn)
+		if err != nil {
+			fmt.Println("request cannot be parsed")
 		}
+
+		fmt.Println("Request line:")
+		fmt.Println("- Method:", r.RequestLine.Method)
+		fmt.Println("- Target:", r.RequestLine.RequestTarget)
+		fmt.Println("- Version:", r.RequestLine.HttpVersion)
+
 		fmt.Println("Closing connection")
 		conn.Close()
 	}
-}
-
-func getLinesChannel(file io.ReadCloser) <-chan string {
-	ch := make(chan string)
-
-	go (func() {
-		defer file.Close()
-		defer close(ch)
-
-		buf := make([]byte, 8)
-		var sb strings.Builder
-
-		for {
-			n, err := file.Read(buf)
-			if err == io.EOF {
-				if sb.Len() > 0 {
-					ch <- sb.String()
-				}
-				return
-			}
-			if err != nil {
-				panic(err)
-			}
-
-			// Nice trick
-			buf = buf[:n]
-			for _, b := range buf {
-				if b == '\n' {
-					ch <- sb.String()
-					sb.Reset()
-					continue
-				}
-				sb.WriteByte(b)
-			}
-		}
-	})()
-
-	return ch
 }

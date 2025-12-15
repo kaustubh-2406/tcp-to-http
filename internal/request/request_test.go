@@ -4,7 +4,7 @@ import (
 	"io"
 	"testing"
 
-	"tcptohttp/internal/request"
+	"github.com/bootdotdev/learn-http-protocol/internal/request"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
